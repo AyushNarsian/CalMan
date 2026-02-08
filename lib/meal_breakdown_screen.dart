@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'food_model.dart';
 import 'db_helper.dart';
+import 'app_theme.dart';
 
 class MealBreakdownScreen extends StatefulWidget {
   final List<FoodNutrition> items;
@@ -46,25 +47,25 @@ class _MealBreakdownScreenState extends State<MealBreakdownScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: AppTheme.bg,
       appBar: AppBar(
         title: const Text("Edit Meal Content", style: TextStyle(color: Colors.white)),
         backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: AppTheme.neonGreen),
       ),
       body: Column(
         children: [
           // 1. Summary Header with Meal Type Selection
           Container(
             padding: const EdgeInsets.all(20),
-            color: const Color(0xFF2C2C2C),
+            color: AppTheme.card,
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text("Total Meal", style: TextStyle(color: Colors.grey, fontSize: 18)),
-                    Text("$totalCalories kcal", style: const TextStyle(color: Colors.green, fontSize: 24, fontWeight: FontWeight.bold)),
+                    Text("$totalCalories kcal", style: const TextStyle(color: AppTheme.neonGreen, fontSize: 24, fontWeight: FontWeight.bold)),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -74,8 +75,8 @@ class _MealBreakdownScreenState extends State<MealBreakdownScreen> {
                     const Text("Meal Type:", style: TextStyle(color: Colors.grey)),
                     DropdownButton<String>(
                       value: _selectedMealType,
-                      dropdownColor: const Color(0xFF2C2C2C),
-                      style: const TextStyle(color: Colors.green),
+                      dropdownColor: AppTheme.card,
+                      style: const TextStyle(color: AppTheme.neonGreen),
                       items: _mealTypes.map((String type) {
                         return DropdownMenuItem<String>(
                           value: type,
@@ -109,7 +110,7 @@ class _MealBreakdownScreenState extends State<MealBreakdownScreen> {
                     setState(() => _items.removeAt(index));
                   },
                   child: Card(
-                    color: const Color(0xFF333333),
+                    color: const Color(0xFF222222),
                     margin: const EdgeInsets.only(bottom: 12),
                     child: Padding(
                       padding: const EdgeInsets.all(12.0),
@@ -191,7 +192,7 @@ class _MealBreakdownScreenState extends State<MealBreakdownScreen> {
               width: double.infinity,
               height: 55,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.neonGreen),
                 onPressed: _logAllMeals,
                 child: Text("Log ${_items.length} Items", style: const TextStyle(fontSize: 18, color: Colors.black, fontWeight: FontWeight.bold)),
               ),

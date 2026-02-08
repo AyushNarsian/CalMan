@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:intl/intl.dart';
+import 'db_helper.dart';
+
+class PdfExport {
+  /// Generate and share a monthly nutrition report as PDF
+  static Future<void> exportMonthlyReport(BuildContext context,
+      {int? year, int? month}) async {
+    final now = DateTime.now();
+    final y = year ?? now.year;
+    final m = month ?? now.month;
+    final monthName = DateFormat('MMMM yyyy').format(DateTime(y, m));
+
+    // Show loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+          child: CircularProgressIndicator(color: Color(0xFF39FF14))),
+    );
+
+    try {
+      final data = await DatabaseHelper.instance.getMonthlyLogs(y, m);
+
+      final pdf = pw.Document();
+
+      // Calculate totals
+      int totalCals = 0,
+          totalProt = 0,
+          totalCarbs = 0,
+          totalFat = 0,
+          totalMeals = 0;
+      for (var d in data) {
+        totalCals += (d['totalCals'] as int?) ?? 0;
+        totalProt += (d['totalProt'] as int?) ?? 0;
+        totalCarbs += (d['totalCarbs'] as int?) ?? 0;
+        totalFat += (d['totalFat'] as int?) ?? 0;
+        totalMeals += (d['mealCount'] as int?) ?? 0;
+      }
+      int avgCals = data.isNotEmpty ? (totalCals / data.length).round() : 0;
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          build: (context) => [
+            // Header
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text("CalMan",
+                        style: pw.TextStyle(
+                            fontSize: 28, fontWeight: pw.FontWeight.bold)),
+                    pw.Text("Monthly Nutrition Report",
+                        style: const pw.TextStyle(
+                            fontSize: 14, color: PdfColors.grey700)),
+                  ],
+                ),
+                pw.Text(monthName,
+                    style: pw.TextStyle(
+                        fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              ],
+            ),
+            pw.Divider(),
+            pw.SizedBox(height: 16),
+
+            // Summary Section
+            pw.Text("Summary",
+                style: pw.TextStyle(
+                    fontSize: 16, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 8),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+              children: [
+                _pdfStatBox("Total Calories", "$totalCals kcal"),
+                _pdfStatBox("Avg Daily", "$avgCals kcal"),
+                _pdfStatBox("Active Days", "${data.length}"),
+                _pdfStatBox("Total Meals", "$totalMeals"),
+              ],
+            ),
+            pw.SizedBox(height: 8),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+              children: [
+                _pdfStatBox("Total Protein", "${totalProt}g"),
+                _pdfStatBox("Total Carbs", "${totalCarbs}g"),
+                _pdfStatBox("Total Fat", "${totalFat}g"),
+                _pdfStatBox(
+                    "Avg Protein", "${data.isNotEmpty ? (totalProt / data.length).round() : 0}g/day"),
+              ],
+            ),
+            pw.SizedBox(height: 24),
+
+            // Daily Breakdown Table
+            pw.Text("Daily Breakdown",
+                style: pw.TextStyle(
+                    fontSize: 16, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 8),
+            pw.TableHelper.fromTextArray(
+              headers: [
+                'Date',
+                'Calories',
+                'Protein',
+                'Carbs',
+                'Fat',
+                'Meals'
+              ],
+              data: data
+                  .map((d) => [
+                        d['dateString'] ?? '',
+                        '${d['totalCals'] ?? 0}',
+                        '${d['totalProt'] ?? 0}g',
+                        '${d['totalCarbs'] ?? 0}g',
+                        '${d['totalFat'] ?? 0}g',
+                        '${d['mealCount'] ?? 0}',
+                      ])
+                  .toList(),
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              headerDecoration:
+                  const pw.BoxDecoration(color: PdfColors.green100),
+              cellAlignment: pw.Alignment.center,
+              cellHeight: 28,
+              cellStyle: const pw.TextStyle(fontSize: 10),
+            ),
+
+            pw.SizedBox(height: 24),
+            pw.Divider(),
+            pw.SizedBox(height: 8),
+            pw.Text(
+                "Generated by CalMan on ${DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now())}",
+                style: const pw.TextStyle(
+                    fontSize: 9, color: PdfColors.grey500)),
+          ],
+        ),
+      );
+
+      if (context.mounted) Navigator.pop(context); // Dismiss loading
+
+      // Show PDF preview/share
+      await Printing.layoutPdf(
+        onLayout: (PdfPageFormat format) async => pdf.save(),
+        name: 'CalMan_Report_${monthName.replaceAll(' ', '_')}.pdf',
+      );
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.pop(context); // Dismiss loading
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error generating report: $e")),
+        );
+      }
+    }
+  }
+
+  static pw.Widget _pdfStatBox(String label, String value) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(4),
+      ),
+      child: pw.Column(
+        children: [
+          pw.Text(value,
+              style: pw.TextStyle(
+                  fontSize: 12, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 2),
+          pw.Text(label,
+              style: const pw.TextStyle(
+                  fontSize: 8, color: PdfColors.grey700)),
+        ],
+      ),
+    );
+  }
+}

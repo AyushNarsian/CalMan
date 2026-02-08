@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'food_model.dart';
 import 'db_helper.dart';
+import 'app_theme.dart';
 
 class EditFoodScreen extends StatefulWidget {
   final FoodNutrition foodData;
@@ -96,11 +97,11 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
   Widget build(BuildContext context) {
     return Scaffold(
       // Matching your Dark/Green Theme request slightly
-      backgroundColor: const Color(0xFF1E1E1E), 
+      backgroundColor: AppTheme.bg, 
       appBar: AppBar(
         title: const Text("Edit Details", style: TextStyle(color: Colors.white)),
         backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: AppTheme.neonGreen),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -116,7 +117,7 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
               style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
               decoration: const InputDecoration(
                 border: InputBorder.none,
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.green)),
+                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.neonGreen)),
               ),
             ),
             
@@ -127,7 +128,7 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text("Serving Size", style: TextStyle(color: Colors.white, fontSize: 18)),
-                Text("${_quantity.toStringAsFixed(1)}x", style: const TextStyle(color: Colors.green, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text("${_quantity.toStringAsFixed(1)}x", style: const TextStyle(color: AppTheme.neonGreen, fontSize: 18, fontWeight: FontWeight.bold)),
               ],
             ),
             Slider(
@@ -135,7 +136,7 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
               min: 0.5,
               max: 5.0,
               divisions: 9,
-              activeColor: Colors.green,
+              activeColor: AppTheme.neonGreen,
               onChanged: _updateValuesFromSlider,
             ),
 
@@ -148,8 +149,8 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
                 const Text("Meal Type:", style: TextStyle(color: Colors.white, fontSize: 18)),
                 DropdownButton<String>(
                   value: _selectedMealType,
-                  dropdownColor: const Color(0xFF2C2C2C),
-                  style: const TextStyle(color: Colors.green),
+                  dropdownColor: AppTheme.card,
+                  style: const TextStyle(color: AppTheme.neonGreen),
                   items: _mealTypes.map((String type) {
                     return DropdownMenuItem<String>(
                       value: type,
@@ -191,7 +192,7 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
               height: 55,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
+                  backgroundColor: AppTheme.neonGreen,
                   foregroundColor: Colors.black,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -232,7 +233,7 @@ final List<String> _mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2C2C2C),
+        color: AppTheme.card,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: color.withOpacity(0.3)),
       ),

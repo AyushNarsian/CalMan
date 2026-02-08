@@ -1,6 +1,5 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
-import 'food_model.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -71,10 +70,11 @@ class DatabaseHelper {
   }
 
   // Get unique previously logged items
+  // Add this to DatabaseHelper class
   Future<List<Map<String, dynamic>>> getHistory() async {
     final db = await instance.database;
-    // Group by foodName to avoid duplicates (showing "Coffee" 50 times)
-    return await db.rawQuery('SELECT * FROM food_logs GROUP BY foodName ORDER BY id DESC LIMIT 50');
+    // DISTINCT ensures we don't see "Apple" 50 times.
+    return await db.rawQuery('SELECT DISTINCT foodName, calories, protein, carbs, fat FROM food_logs ORDER BY id DESC');
   }
 
 
@@ -98,5 +98,48 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  /// Get daily calorie/macro totals for the last [days] days (for charts)
+  Future<List<Map<String, dynamic>>> getDailyTotals(int days) async {
+    final db = await instance.database;
+    final endDate = DateTime.now();
+    final startDate = endDate.subtract(Duration(days: days - 1));
+
+    String start = startDate.toIso8601String().split('T')[0];
+    String end = endDate.toIso8601String().split('T')[0];
+
+    return await db.rawQuery('''
+      SELECT dateString,
+             SUM(calories) as totalCals,
+             SUM(protein) as totalProt,
+             SUM(carbs) as totalCarbs,
+             SUM(fat) as totalFat,
+             COUNT(*) as mealCount
+      FROM food_logs
+      WHERE dateString >= ? AND dateString <= ?
+      GROUP BY dateString
+      ORDER BY dateString ASC
+    ''', [start, end]);
+  }
+
+  /// Get daily totals for a given month (for PDF report)
+  Future<List<Map<String, dynamic>>> getMonthlyLogs(int year, int month) async {
+    final db = await instance.database;
+    String monthStr = month.toString().padLeft(2, '0');
+    String prefix = '$year-$monthStr';
+
+    return await db.rawQuery('''
+      SELECT dateString,
+             SUM(calories) as totalCals,
+             SUM(protein) as totalProt,
+             SUM(carbs) as totalCarbs,
+             SUM(fat) as totalFat,
+             COUNT(*) as mealCount
+      FROM food_logs
+      WHERE dateString LIKE ?
+      GROUP BY dateString
+      ORDER BY dateString ASC
+    ''', ['$prefix%']);
   }
 }
